@@ -1,0 +1,93 @@
+name: Security scans
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# The scans only need to read the repository. Do not grant write, package, or
+# cloud credentials to tools downloaded during a security scan.
+permissions:
+  contents: read
+
+jobs:
+  opengrep:
+    name: OpenGrep SAST
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install OpenGrep
+        shell: bash
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/opengrep/opengrep/main/install.sh -o /tmp/install-opengrep.sh
+          bash /tmp/install-opengrep.sh -v v1.16.0
+          echo "$HOME/.opengrep/cli/latest" >> "$GITHUB_PATH"
+
+      - name: Run OpenGrep
+        id: scan
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p scan-reports
+          opengrep --config=r/all --exclude-rule=bbp-pattern-inject --json --verbose . > scan-reports/opengrep.json
+
+      - name: Upload OpenGrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opengrep-report
+          path: scan-reports/opengrep.json
+          if-no-files-found: error
+
+  semgrep:
+    name: Semgrep SAST
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Semgrep
+        run: python3 -m pip install --user semgrep
+
+      - name: Run Semgrep
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p scan-reports
+          "$HOME/.local/bin/semgrep" scan --config p/default --metrics off --json --output scan-reports/semgrep.json .
+
+      - name: Upload Semgrep report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: scan-reports/semgrep.json
+          if-no-files-found: error
+
+  trivy:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Run Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig,license
+          severity: CRITICAL,HIGH,MEDIUM,LOW,UNKNOWN
+          format: json
+          output: scan-reports/trivy.json
+          exit-code: '0'
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report
+          path: scan-reports/trivy.json
+          if-no-files-found: error
