@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Satellite Change Detection Assistant</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header>
+  <h1>Satellite Change Detection Assistant</h1>
+  <p class="sub">Public-imagery change detection with traceable evidence. Minimal viewer served by the same stack as the REST API.</p>
+</header>
+
+<main>
+  <section class="panel" id="panel-site">
+    <h2>1 · Site entry</h2>
+    <form id="site-form">
+      <label>Location
+        <input id="site-location" type="text" placeholder="45.01, 10.01  ·  POINT(10.01 45.01)  ·  {GeoJSON}" />
+      </label>
+      <label>or manifest site_id
+        <input id="site-id" type="text" placeholder="dev_site_001" />
+      </label>
+      <label>Radius (m)
+        <input id="site-radius" type="number" min="50" max="5000" value="500" />
+      </label>
+      <button type="submit">Resolve &amp; create site</button>
+    </form>
+    <div id="site-result" class="result"></div>
+  </section>
+
+  <section class="panel" id="panel-map">
+    <h2>Map &amp; before / after</h2>
+    <div class="map-wrap">
+      <svg id="map" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-label="geometry map"></svg>
+    </div>
+    <div class="compare">
+      <div class="chip"><h3>Before</h3><div id="chip-before" class="chip-body">No chip loaded</div></div>
+      <div class="chip"><h3>After</h3><div id="chip-after" class="chip-body">No chip loaded</div></div>
+    </div>
+    <p class="hint">Basemap tiles and imagery chips load from external providers; in an offline review sandbox they are unavailable (environment: egress blocked). The resolved geometry is drawn from API data and needs no network.</p>
+  </section>
+
+  <section class="panel" id="panel-ask">
+    <h2>2 · Ask a question</h2>
+    <form id="ask-form">
+      <label>Question
+        <input id="ask-question" type="text" value="Was a river barrier removed near this location after 2019?" />
+      </label>
+      <button type="submit">Ask</button>
+    </form>
+    <div id="ask-answer" class="result"></div>
+  </section>
+
+  <section class="panel" id="panel-indicators">
+    <h2>3 · Indicators</h2>
+    <button id="load-indicators" type="button">Load indicators</button>
+    <table id="indicators-table">
+      <thead><tr><th>Indicator</th><th>Before</th><th>After</th><th>Diff</th><th>Unit</th><th>Uncertainty</th><th>Scenes</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="panel-evidence">
+    <h2>4 · Evidence</h2>
+    <button id="load-evidence" type="button">Load evidence</button>
+    <table id="evidence-table">
+      <thead><tr><th>Provider</th><th>Collection</th><th>Scene / item ID</th><th>Capture date</th><th>Role</th><th>Licence</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <span>Data: Copernicus Sentinel-1/2, USGS/NASA Landsat, Copernicus DEM, OpenStreetMap (ODbL), ERA5. See README and METHOD_NOTE.</span>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Starts the REST API and the web viewer together (one service serves both, same origin).
+#   docker compose up --build
+# API and viewer:   http://127.0.0.1:8000/        (viewer)
+#                   http://127.0.0.1:8000/health  (API)
+services:
+  api:
+    build: .
+    image: satellite-change-detection:latest
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env.example
+    environment:
+      - CACHE_DIR=/tmp/satcd-cache
+    read_only: true
+    tmpfs:
+      - "/tmp:size=512m,nosuid,nodev"
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    pids_limit: 512
+    mem_limit: 15g
+    cpus: 4.0
+    restart: unless-stopped

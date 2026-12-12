@@ -1,0 +1,13 @@
+# Pinned, open-source, CPU-only geospatial stack (no GPU, no CUDA).
+fastapi==0.168.0
+uvicorn[standard]==0.54.0
+pydantic==2.13.5
+shapely==2.2.0
+pyproj==3.8.0
+numpy==2.5.3
+rasterio==1.5.2
+pystac-client==0.9.1
+planetary-computer==1.0.0
+requests==2.34.2
+jsonschema==4.26.0
+referencing==0.37.0
