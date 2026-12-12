@@ -12,7 +12,7 @@ from typing import Any, Callable
 
 from ..config import THRESHOLDS
 from ..retrieval.quality import s2_valid_mask, scene_is_usable, valid_fraction
-from ..retrieval.raster import read_band
+from ..retrieval.raster import read_band, resample_to_grid
 from ..retrieval.stac import SENTINEL1_GRD, SENTINEL2_L2A, StacItem
 from . import spectral
 
@@ -58,19 +58,39 @@ INDICATORS: dict[str, IndicatorSpec] = {
 
 
 def _read_s2_bands(item: StacItem, geom: Any, bands: tuple[str, ...]) -> tuple[dict[str, Any], float, Any]:
-    import numpy as np
-
     arrays: dict[str, Any] = {}
-    pixel_area = 0.0
+    reference = None
     for band in bands:
         if band == "scl":
             continue
         ba = read_band(item, S2_ASSETS[band], geom)
-        arrays[band] = ba.data
-        pixel_area = ba.pixel_area_m2
+        if reference is None:
+            reference = ba
+        arrays[band] = ba
+
+    if reference is None:
+        raise ValueError("an optical indicator requires at least one reflectance band")
+
+    target_shape = reference.data.shape
+    arrays = {
+        band: resample_to_grid(
+            ba,
+            shape=target_shape,
+            transform=reference.transform,
+            crs=reference.crs,
+        )
+        for band, ba in arrays.items()
+    }
     scl = read_band(item, S2_ASSETS["scl"], geom)
-    mask = s2_valid_mask(scl.data)
-    return arrays, pixel_area, mask
+    scl_grid = resample_to_grid(
+        scl,
+        shape=target_shape,
+        transform=reference.transform,
+        crs=reference.crs,
+        nearest=True,
+    )
+    mask = s2_valid_mask(scl_grid)
+    return arrays, reference.pixel_area_m2, mask
 
 
 def _area_mask_for(name: str, arrays: dict[str, Any], threshold: float) -> Any:
