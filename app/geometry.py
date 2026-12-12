@@ -247,7 +247,7 @@ def comparison_ring(analysis_zone: BaseGeometry, radius_m: float) -> Polygon:
 
 def geodesic_area_ha(geom: BaseGeometry) -> float:
     """Geodesic area of a (multi)polygon in hectares."""
-    if geom.is_empty:
+    if getattr(geom, "is_empty"):
         return 0.0
     total = 0.0
     for poly in _as_polygons(geom):

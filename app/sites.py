@@ -96,7 +96,7 @@ def new_site_id(geometry_geojson: dict[str, Any]) -> str:
     Deterministic for the same geometry so repeated registration is idempotent; it never
     encodes a place name or is used to branch analysis (CONSTR_59).
     """
-    digest = hashlib.sha1(
+    digest = hashlib.sha256(
         json.dumps(geometry_geojson, sort_keys=True).encode("utf-8")
     ).hexdigest()[:10]
     return f"site_{digest}"
