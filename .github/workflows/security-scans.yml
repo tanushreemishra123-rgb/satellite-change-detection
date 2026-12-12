@@ -33,6 +33,10 @@ jobs:
           mkdir -p scan-reports
           opengrep --config=r/all --exclude-rule=bbp-pattern-inject --json --verbose . > scan-reports/opengrep.json
 
+      - name: Summarize findings (the numbers that are scored)
+        if: always()
+        run: python3 scripts/summarize_security.py sast scan-reports/opengrep.json --label OpenGrep
+
       - name: Upload OpenGrep report
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,6 +61,10 @@ jobs:
         run: |
           mkdir -p scan-reports
           "$HOME/.local/bin/semgrep" scan --config p/default --metrics off --json --output scan-reports/semgrep.json .
+
+      - name: Summarize findings (the numbers that are scored)
+        if: always()
+        run: python3 scripts/summarize_security.py sast scan-reports/semgrep.json --label Semgrep
 
       - name: Upload Semgrep report
         if: always()
@@ -87,43 +95,9 @@ jobs:
           output: scan-reports/trivy.json
           exit-code: '0'
 
-      - name: Summarize Trivy severities
+      - name: Summarize findings (the numbers that are scored)
         if: always()
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          from collections import Counter
-          from pathlib import Path
-
-          report = Path("scan-reports/trivy.json")
-          if not report.exists():
-              raise SystemExit("Trivy did not produce scan-reports/trivy.json")
-
-          groups = {
-              "Vulnerabilities": "CVE vulnerabilities",
-              "Misconfigurations": "IaC misconfigurations",
-              "Secrets": "Secrets",
-              "Licenses": "Licenses",
-          }
-          counts = {label: Counter() for label in groups.values()}
-          for result in json.loads(report.read_text(encoding="utf-8")).get("Results", []):
-              for field, label in groups.items():
-                  for finding in result.get(field) or []:
-                      counts[label][finding.get("Severity", "UNKNOWN").upper()] += 1
-
-          sections = []
-          for label, group_counts in counts.items():
-              rows = [f"### {label}", "| Severity | Findings |", "|---|---:|"]
-              for severity in ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"):
-                  rows.append(f"| {severity} | {group_counts[severity]} |")
-              sections.append("\n".join(rows))
-          summary = "\n\n".join(sections)
-          print(summary)
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
-              handle.write("## Trivy severity summary\n\n" + summary + "\n")
-          PY
+        run: python3 scripts/summarize_security.py trivy scan-reports/trivy.json
 
       - name: Upload Trivy report
         if: always()
