@@ -35,7 +35,7 @@ _ANALYSIS_INDICATORS = {
 class Routing:
     analysis_type: str
     indicators: list[str]
-    is_causal: bool
+    causal_question: bool
     declined_reason: str | None = None
 
 
