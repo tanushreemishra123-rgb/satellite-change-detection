@@ -23,3 +23,22 @@ def test_optical_bands_are_aligned_before_index_math(monkeypatch):
     assert valid.shape == (4, 4)
     assert pixel_area == 1.0
     assert np.isfinite(compute.spectral.mndwi(arrays["green"], arrays["swir1"])).all()
+
+
+def test_exported_water_raster_uses_the_measured_scene_grid(monkeypatch):
+    """Artifact export retains the real reference grid and classification mask."""
+    transform = from_origin(0, 4, 1, 1)
+    values = {
+        "B03": BandArray(np.full((4, 4), 0.6), 1.0, None, "EPSG:3857", transform),
+        "B11": BandArray(np.full((4, 4), 0.2), 1.0, None, "EPSG:3857", transform),
+        "SCL": BandArray(np.full((4, 4), 4), 1.0, None, "EPSG:3857", transform),
+    }
+    monkeypatch.setattr(compute, "read_band", lambda _item, asset, _geom: values[asset])
+
+    raster = compute.measure_optical_area_raster(compute.INDICATORS["water_area"], None, None)
+
+    assert raster is not None
+    assert raster.mask.shape == (4, 4)
+    assert raster.transform == transform
+    assert raster.crs == "EPSG:3857"
+    assert raster.mask.all()

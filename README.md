@@ -36,12 +36,14 @@ pip install -r requirements.txt
 python -m pytest            # indicator maths, schemas, geometry, unknown-site handling
 ```
 
-### Regenerate development answers and example outputs
+### Regenerate development answers and evidence-backed outputs
 
 ```bash
 python scripts/generate_dev_outputs.py
 # -> answers/development_answers.jsonl  (validated against schemas/answer.schema.json)
-# -> outputs/example/{*.tif,*.geojson,*.png,*.jsonl}
+# -> outputs/<site_id>/<question_id>/{change_water_gain.tif,change_water_gain.geojson,before_chip.png,after_chip.png,measurements.jsonl,answer.json}
+# -> outputs/<site_id>/<question_id>/artifact-status.json when evidence cannot support a raster export
+# -> outputs/example/{*.tif,*.geojson,*.png,*.jsonl} (format-only synthetic demonstration)
 ```
 
 ---
@@ -130,7 +132,7 @@ viewer/         self-contained web viewer (no CDN)
 schemas/        authoritative answer/evidence/site/question JSON Schemas (bundled)
 data/, sites/   committed development manifest, questions and per-site geometry
 answers/        development_answers.jsonl (one record per development question)
-outputs/        example COG / GeoJSON / PNG / JSONL outputs
+outputs/        evidence-backed COG / GeoJSON / PNG / JSONL outputs by site and question
 tests/          indicator, schema, geometry and unknown-site tests
 docs/           attribution, data licences and sources
 METHOD_NOTE.md  formulas, thresholds, river-connectivity and removal analysis

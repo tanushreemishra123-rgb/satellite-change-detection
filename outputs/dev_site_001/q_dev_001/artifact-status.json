@@ -1,0 +1,10 @@
+{
+  "status": "generated_from_retrieved_evidence",
+  "indicator": "water_area",
+  "before_scene": "S2A_MSIL2A_20181104T104211_R008_T31UFR_20201008T154014",
+  "after_scene": "S2C_MSIL2A_20261105T105221_R051_T31UFR_20261105T143306",
+  "before_capture_date": "2018-11-04",
+  "after_capture_date": "2026-11-05",
+  "change_definition": "pixels classified as water after and not before",
+  "crs": "EPSG:32631"
+}

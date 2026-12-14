@@ -37,6 +37,22 @@ class SceneMeasurement:
 
 
 @dataclass
+class SceneRaster:
+    """Traceable source grid for a measured optical area indicator.
+
+    This is used only when exporting deliverable artifacts.  The grid, transform and
+    CRS come directly from the selected public scene; no synthetic substitute is used.
+    """
+
+    mask: Any
+    valid: Any
+    preview: Any
+    transform: Any
+    crs: str
+    pixel_area_m2: float
+
+
+@dataclass
 class IndicatorSpec:
     name: str
     unit: str               # "hectares" or "index"
@@ -57,7 +73,9 @@ INDICATORS: dict[str, IndicatorSpec] = {
 }
 
 
-def _read_s2_bands(item: StacItem, geom: Any, bands: tuple[str, ...]) -> tuple[dict[str, Any], float, Any]:
+def _read_s2_grid(
+    item: StacItem, geom: Any, bands: tuple[str, ...]
+) -> tuple[dict[str, Any], float, Any, Any, str]:
     arrays: dict[str, Any] = {}
     reference = None
     for band in bands:
@@ -90,7 +108,13 @@ def _read_s2_bands(item: StacItem, geom: Any, bands: tuple[str, ...]) -> tuple[d
         nearest=True,
     )
     mask = s2_valid_mask(scl_grid)
-    return arrays, reference.pixel_area_m2, mask
+    return arrays, reference.pixel_area_m2, mask, reference.transform, reference.crs
+
+
+def _read_s2_bands(item: StacItem, geom: Any, bands: tuple[str, ...]) -> tuple[dict[str, Any], float, Any]:
+    """Read aligned Sentinel-2 arrays for indicator measurement."""
+    arrays, pixel_area, mask, _transform, _crs = _read_s2_grid(item, geom, bands)
+    return arrays, pixel_area, mask
 
 
 def _area_mask_for(name: str, arrays: dict[str, Any], threshold: float) -> Any:
@@ -110,6 +134,29 @@ def _threshold_for(name: str) -> float:
         "vegetation": THRESHOLDS.ndvi_vegetation_threshold,
         "builtup": THRESHOLDS.ndbi_builtup_threshold,
     }[name]
+
+
+def measure_optical_area_raster(spec: IndicatorSpec, item: StacItem, geom: Any) -> SceneRaster | None:
+    """Return the actual classified scene grid used for an area-indicator export.
+
+    The same quality mask and threshold as ``measure_optical_scene`` are used.  A raster
+    is not returned for unusable scenes, preventing artifact generation without evidence.
+    """
+    if spec.sensor != SENTINEL2_L2A or spec.kind != "area":
+        raise ValueError("only Sentinel-2 area indicators have exportable optical masks")
+    arrays, pixel_area, valid, transform, crs = _read_s2_grid(item, geom, spec.bands)
+    if not scene_is_usable(valid):
+        return None
+    mask = _area_mask_for(spec.name, arrays, _threshold_for(spec.name)) & valid
+    preview_band = arrays["green"] if "green" in arrays else next(iter(arrays.values()))
+    return SceneRaster(
+        mask=mask,
+        valid=valid,
+        preview=preview_band,
+        transform=transform,
+        crs=crs,
+        pixel_area_m2=pixel_area,
+    )
 
 
 def measure_optical_scene(spec: IndicatorSpec, item: StacItem, geom: Any) -> SceneMeasurement | None:

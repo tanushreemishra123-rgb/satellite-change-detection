@@ -1,0 +1,10 @@
+{
+  "status": "not_generated",
+  "reason": "No matching usable before/after Sentinel-2 evidence scene could be re-retrieved.",
+  "needs_review": true,
+  "caveats": [
+    "no comparable before/after period could be derived from the request",
+    "no usable observations; result is insufficient-evidence"
+  ],
+  "evidence": []
+}
