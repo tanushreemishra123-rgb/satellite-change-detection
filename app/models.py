@@ -48,3 +48,10 @@ class SiteCreateRequest(BaseModel):
         if self.location is None and self.site_id is None:
             raise ValueError("A 'location' or a manifest 'site_id' is required")
         return self
+
+
+class ArtifactPreviewRequest(BaseModel):
+    """Static-route request for an optional bundled development-artifact preview."""
+
+    site_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    question: str = Field(min_length=1, max_length=2000)

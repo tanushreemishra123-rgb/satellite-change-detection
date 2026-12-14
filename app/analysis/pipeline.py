@@ -247,8 +247,7 @@ def run(req: PipelineRequest) -> PipelineResult:
         extra_caveats=extra_caveats,
     )
 
-    is_causal_question = routing.causal_question
-    causal_conclusion, causal_caveat = causation.conclude(is_causal_question)
+    causal_conclusion, causal_caveat = causation.conclude(routing.causal_question)
     if causal_caveat:
         cal.add_caveat(causal_caveat)
 

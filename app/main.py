@@ -20,7 +20,7 @@ from .analysis import pipeline, question_router
 from .config import DEFAULT_RADIUS_M
 from .evidence import ResultStore, StoredResult
 from .geometry import GeometryError, build_zones, clamp_radius, resolve_location
-from .models import AskRequest, SiteCreateRequest
+from .models import ArtifactPreviewRequest, AskRequest, SiteCreateRequest
 from .schema_validate import validate_answer
 from .sites import (
     REFERENCE_GEOMETRY_DIR,
@@ -269,12 +269,12 @@ def site_evidence(site_id: str) -> JSONResponse:
     return JSONResponse(status_code=200, content={"site_id": site_id, "evidence": evidence})
 
 
-@app.get("/sites/{site_id}/artifact-preview")
-def site_artifact_preview(site_id: str, question: str) -> JSONResponse:
+@app.post("/artifact-preview")
+def artifact_preview(req: ArtifactPreviewRequest) -> JSONResponse:
     """Return local PNG preview URLs when a matching generated artifact exists."""
-    if not STORE.has_site(site_id):
-        return JSONResponse(status_code=404, content={"error": "unknown_site", "site_id": site_id})
-    preview = _artifact_preview(site_id, question)
+    if not STORE.has_site(req.site_id):
+        return JSONResponse(status_code=404, content={"error": "unknown_site", "site_id": req.site_id})
+    preview = _artifact_preview(req.site_id, req.question)
     if preview is None:
         return JSONResponse(
             status_code=200,

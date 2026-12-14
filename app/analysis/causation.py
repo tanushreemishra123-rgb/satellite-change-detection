@@ -13,13 +13,13 @@ NOT_ESTABLISHED = "not_established"
 SUPPORTED_BY_EXTERNAL_EVIDENCE = "supported_by_external_evidence"
 
 
-def conclude(is_causal_question: bool) -> tuple[str, str | None]:
+def conclude(causal_question: bool) -> tuple[str, str | None]:
     """Return (causal_conclusion, caveat) for a question.
 
     A causal question yields not_established plus a caveat that separates association from
     causation; a non-causal question is not_assessed.
     """
-    if not is_causal_question:
+    if not causal_question:
         return NOT_ASSESSED, None
     caveat = (
         "This answer reports an observed association between the periods, not a cause. A "

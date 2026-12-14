@@ -22,9 +22,9 @@ def test_matching_generated_preview_is_exposed_without_affecting_analysis(tmp_pa
     monkeypatch.setattr(main, "_OUTPUTS_DIR", tmp_path)
 
     client = TestClient(main.app)
-    response = client.get(
-        "/sites/dev_site_001/artifact-preview",
-        params={"question": "Has water changed here since 2020?"},
+    response = client.post(
+        "/artifact-preview",
+        json={"site_id": "dev_site_001", "question": "Has water changed here since 2020?"},
     )
 
     assert response.status_code == 200
@@ -36,9 +36,9 @@ def test_matching_generated_preview_is_exposed_without_affecting_analysis(tmp_pa
 def test_preview_is_not_returned_when_no_matching_artifact_exists(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "_OUTPUTS_DIR", tmp_path)
     client = TestClient(main.app)
-    response = client.get(
-        "/sites/dev_site_001/artifact-preview",
-        params={"question": "A different unseen-location question since 2020"},
+    response = client.post(
+        "/artifact-preview",
+        json={"site_id": "dev_site_001", "question": "A different unseen-location question since 2020"},
     )
 
     assert response.status_code == 200

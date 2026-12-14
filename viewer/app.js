@@ -5,7 +5,7 @@
 
 var currentSiteId = null;
 
-function $(id) { return document.getElementById(id); }
+function byId(id) { return document.getElementById(id); }
 
 function readJsonResponse(response) {
   return response.json().then(function (body) {
@@ -46,8 +46,11 @@ function getEvidence(siteId) {
 }
 
 function getArtifactPreview(siteId, question) {
-  var path = "/sites/" + validSiteId(siteId) + "/artifact-preview?question=" + encodeURIComponent(question);
-  return fetch(path).then(readJsonResponse);
+  return fetch("/artifact-preview", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ site_id: validSiteId(siteId), question: String(question || "") })
+  }).then(readJsonResponse);
 }
 
 function errorText(body, status) {
@@ -74,12 +77,12 @@ function appendCell(row, value) {
 
 function clearArtifactPreview(message) {
   ["chip-before", "chip-after"].forEach(function (id) {
-    $(id).replaceChildren(document.createTextNode(message));
+    byId(id).replaceChildren(document.createTextNode(message));
   });
 }
 
 function addArtifactImage(targetId, url, label) {
-  var target = $(targetId);
+  var target = byId(targetId);
   target.replaceChildren();
   var image = document.createElement("img");
   image.src = url;
@@ -115,7 +118,7 @@ function collectCoords(geom, out) {
 }
 
 function drawGeometry(geometries) {
-  var svg = $("map");
+  var svg = byId("map");
   svg.replaceChildren();
   var pts = [];
   geometries.forEach(function (g) { collectCoords(g, pts); });
@@ -154,19 +157,19 @@ function addCircle(svg, x, y, r, cls) {
 }
 
 /* ---- Site entry (CONSTR_11) -------------------------------------------------------- */
-$("site-form").addEventListener("submit", function (e) {
+byId("site-form").addEventListener("submit", function (e) {
   e.preventDefault();
-  var loc = $("site-location").value.trim();
-  var sid = $("site-id").value.trim();
-  var payload = { radius_m: parseInt($("site-radius").value, 10) || 500 };
+  var loc = byId("site-location").value.trim();
+  var sid = byId("site-id").value.trim();
+  var payload = { radius_m: parseInt(byId("site-radius").value, 10) || 500 };
   if (sid) payload.site_id = sid; else if (loc) payload.location = loc;
-  $("site-result").textContent = "Resolving…";
+  byId("site-result").textContent = "Resolving…";
   postSite(payload)
     .then(function (res) {
-      if (!res.ok) { showError($("site-result"), errorText(res.body, res.status)); return; }
+      if (!res.ok) { showError(byId("site-result"), errorText(res.body, res.status)); return; }
       currentSiteId = res.body.site_id;
-      $("ask-question").dataset.site = currentSiteId;
-      var result = $("site-result");
+      byId("ask-question").dataset.site = currentSiteId;
+      var result = byId("site-result");
       result.replaceChildren();
       appendText(result, "Site ");
       var name = document.createElement("b");
@@ -174,13 +177,13 @@ $("site-form").addEventListener("submit", function (e) {
       result.appendChild(name);
       appendText(result, " created · radius " + res.body.radius_m + " m");
       drawGeometry([res.body.geometry, res.body.comparison_ring]);
-      loadArtifactPreview(currentSiteId, $("ask-question").value.trim());
+      loadArtifactPreview(currentSiteId, byId("ask-question").value.trim());
     })
-    .catch(function (err) { showError($("site-result"), "request failed: " + err.message); });
+    .catch(function (err) { showError(byId("site-result"), "request failed: " + err.message); });
 });
 
 function renderAnswer(answer) {
-  var target = $("ask-answer");
+  var target = byId("ask-answer");
   target.replaceChildren();
 
   var text = document.createElement("p");
@@ -228,37 +231,37 @@ function renderAnswer(answer) {
 }
 
 /* ---- Ask a question (CONSTR_15) ---------------------------------------------------- */
-$("ask-form").addEventListener("submit", function (e) {
+byId("ask-form").addEventListener("submit", function (e) {
   e.preventDefault();
-  var q = $("ask-question").value.trim();
-  var loc = $("site-location").value.trim();
-  var sid = $("site-id").value.trim() || currentSiteId;
-  var payload = { question: q, radius_m: parseInt($("site-radius").value, 10) || 500 };
+  var q = byId("ask-question").value.trim();
+  var loc = byId("site-location").value.trim();
+  var sid = byId("site-id").value.trim() || currentSiteId;
+  var payload = { question: q, radius_m: parseInt(byId("site-radius").value, 10) || 500 };
   if (sid) payload.site_id = sid; else if (loc) payload.location = loc; else payload.location = q;
-  $("ask-answer").textContent = "Analysing…";
+  byId("ask-answer").textContent = "Analysing…";
   postQuestion(payload)
     .then(function (res) {
-      if (!res.ok) { showError($("ask-answer"), errorText(res.body, res.status)); return; }
+      if (!res.ok) { showError(byId("ask-answer"), errorText(res.body, res.status)); return; }
       var answer = res.body;
       currentSiteId = answer.site_id || currentSiteId;
       renderAnswer(answer);
       if (answer.geometry) drawGeometry([answer.geometry]);
       loadArtifactPreview(currentSiteId, answer.question || q);
     })
-    .catch(function (err) { showError($("ask-answer"), "request failed: " + err.message); });
+    .catch(function (err) { showError(byId("ask-answer"), "request failed: " + err.message); });
 });
 
 /* Allow a development artifact preview to update without submitting a new analysis. */
-$("ask-question").addEventListener("change", function () {
-  var siteId = $("site-id").value.trim() || currentSiteId;
+byId("ask-question").addEventListener("change", function () {
+  var siteId = byId("site-id").value.trim() || currentSiteId;
   loadArtifactPreview(siteId, this.value.trim());
 });
 
 /* ---- Indicators (CONSTR_13) -------------------------------------------------------- */
-$("load-indicators").addEventListener("click", function () {
-  if (!currentSiteId) { $("site-result").textContent = "Create a site first."; return; }
+byId("load-indicators").addEventListener("click", function () {
+  if (!currentSiteId) { byId("site-result").textContent = "Create a site first."; return; }
   getIndicators(currentSiteId).then(function (res) {
-    var tableBody = $("indicators-table").querySelector("tbody");
+    var tableBody = byId("indicators-table").querySelector("tbody");
     tableBody.replaceChildren();
     (res.body.indicators || []).forEach(function (row) {
       var tableRow = document.createElement("tr");
@@ -279,14 +282,14 @@ $("load-indicators").addEventListener("click", function () {
       emptyRow.appendChild(emptyCell);
       tableBody.appendChild(emptyRow);
     }
-  }).catch(function (err) { showError($("site-result"), "request failed: " + err.message); });
+  }).catch(function (err) { showError(byId("site-result"), "request failed: " + err.message); });
 });
 
 /* ---- Evidence (CONSTR_14) ---------------------------------------------------------- */
-$("load-evidence").addEventListener("click", function () {
-  if (!currentSiteId) { $("site-result").textContent = "Create a site first."; return; }
+byId("load-evidence").addEventListener("click", function () {
+  if (!currentSiteId) { byId("site-result").textContent = "Create a site first."; return; }
   getEvidence(currentSiteId).then(function (res) {
-    var tableBody = $("evidence-table").querySelector("tbody");
+    var tableBody = byId("evidence-table").querySelector("tbody");
     tableBody.replaceChildren();
     (res.body.evidence || []).forEach(function (row) {
       var tableRow = document.createElement("tr");
@@ -306,5 +309,5 @@ $("load-evidence").addEventListener("click", function () {
       emptyRow.appendChild(emptyCell);
       tableBody.appendChild(emptyRow);
     }
-  }).catch(function (err) { showError($("site-result"), "request failed: " + err.message); });
+  }).catch(function (err) { showError(byId("site-result"), "request failed: " + err.message); });
 });
