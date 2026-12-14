@@ -1,33 +1,25 @@
 # Satellite Change Detection Assistant
 
-A reproducible proof of concept that accepts coordinates or geometry plus a natural-language
-question, retrieves public satellite and map observations, performs documented geospatial
-analysis, and returns a **traceable** answer through a REST API and a minimal web viewer.
+A reproducible proof of concept that accepts coordinates or geometry plus a natural-language question, retrieves public satellite and map observations, performs documented geospatial analysis, and returns a **traceable** answer through a REST API and a minimal web viewer.
 
-Every number, date, classification and change statement is produced by the analytical
-pipeline and linked to the source observations it was computed from. A language model, when
-configured, only interprets intent and phrases explanations; it is never the source of a
-value. When evidence is insufficient the system says so (Uncertain, `needs_review`) instead
-of inventing measurements.
+Every number, date, classification and change statement is produced by the analytical pipeline and linked to the source observations it was computed from. A language model, when configured, only interprets intent and phrases explanations; it is never the source of a
+value. When evidence is insufficient the system says so (Uncertain, `needs_review`) instead of inventing measurements.
 
 ---
 
 ## 1. Quick start
 
 ```bash
-# From the repository root:
+# From the repository root: 
 docker compose up --build
 ```
 
 - Web viewer:  <http://127.0.0.1:8000/>
 - API health:  <http://127.0.0.1:8000/health>
 
-The single `api` service serves **both** the REST API and the static web viewer on the same
-origin, so `docker compose up` starts the API and the viewer together. The image is CPU-only
-(Python 3.12, no GPU/CUDA) and runs as a non-root user.
+The single `api` service serves **both** the REST API and the static web viewer on the same origin, so `docker compose up` starts the API and the viewer together. The image is CPU-only (Python 3.12, no GPU/CUDA) and runs as a non-root user.
 
-No credentials are required to run. With no language-model key configured the assistant uses
-its deterministic rule-based wording.
+No credentials are required to run. With no language-model key configured the assistant uses its deterministic rule-based wording.
 
 ### Run the tests
 
@@ -62,10 +54,8 @@ python scripts/generate_dev_outputs.py
 
 `location` **or** `site_id` (one required), `question` (required), and the optional
 `radius_m` (50–5000, default 500), `period_before`, `period_after`, `event_date`, `zones`
-(named GeoJSON polygons), `indicators`, `language` (default `en`). Because the starter pack's
-strict `/ask` schema omits the extended parameters, the assistant also **infers**
-`event_date`, target indicators, radius overrides, language and the before/after periods from
-the question text (for example "since 2020"), so no extra top-level keys are required.
+(named GeoJSON polygons), `indicators`, `language` (default `en`). Because the starter pack's strict `/ask` schema omits the extended parameters, the assistant also **infers**
+`event_date`, target indicators, radius overrides, language and the before/after periods from the question text (for example "since 2020"), so no extra top-level keys are required.
 
 ### Example
 
@@ -94,16 +84,13 @@ A river-removal answer additionally contains `barrier_status`, `removal_window`,
 | OpenStreetMap + history | Barrier/river context, map-history timing | Overpass API, OSM API | ODbL 1.0 |
 | ERA5 (precipitation) | Hydrological-condition comparability | Open-Meteo archive API | ERA5 / Open-Meteo terms |
 
-All sources are public/open and free; none requires a paid subscription, private credential
-or restricted scraping. Full attribution is in `docs/ATTRIBUTION.md` and licences in
-`docs/DATA_LICENSES.md`.
+All sources are public/open and free; none requires a paid subscription, private credential or restricted scraping. Full attribution is in `docs/ATTRIBUTION.md` and licences in `docs/DATA_LICENSES.md`.
 
 ---
 
 ## 4. Environment variables
 
-Copy `.env.example` to `.env` and adjust if needed. Credentials are **only** read from the
-environment and must never be committed.
+Copy `.env.example` to `.env` and adjust if needed. Credentials are **only** read from the environment and must never be committed.
 
 | Variable | Meaning |
 |---|---|
@@ -138,17 +125,14 @@ docs/           attribution, data licences and sources
 METHOD_NOTE.md  formulas, thresholds, river-connectivity and removal analysis
 ```
 
-A separate list of every dataset, model, library and service with its licence is in
-`docs/DATA_LICENSES.md` and `docs/THIRD_PARTY.md`.
+A separate list of every dataset, model, library and service with its licence is in `docs/DATA_LICENSES.md` and `docs/THIRD_PARTY.md`.
 
 ---
 
 ## 7. Responsible-AI boundary
 
-The language model may interpret intent, select tools and explain results. It must not, and
-by code does not, invent measurements, fabricate dates or scene IDs, claim presence without
-evidence, or assert causation from temporal association. See `METHOD_NOTE.md` §Responsible AI.
+The language model may interpret intent, select tools and explain results. It must not, and by code does not, invent measurements, fabricate dates or scene IDs, claim presence without evidence, or assert causation from temporal association. See `METHOD_NOTE.md` §Responsible AI.
 
 ## 8. Demonstration video
 
-A ≤5-minute walkthrough is linked here: **<ADD YOUR VIDEO LINK BEFORE SUBMITTING>**.
+A ≤5-minute walkthrough is linked here: https://www.loom.com/share/9d79d7dcb48c4f24bb5e24bf6ea241d2

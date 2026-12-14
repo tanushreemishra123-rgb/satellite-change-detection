@@ -22,6 +22,8 @@ COPY --chown=app:app viewer ./viewer
 COPY --chown=app:app schemas ./schemas
 COPY --chown=app:app data ./data
 COPY --chown=app:app sites ./sites
+# Bundled, evidence-backed development outputs provide an offline viewer fallback.
+COPY --chown=app:app outputs ./outputs
 
 USER app
 EXPOSE 8000

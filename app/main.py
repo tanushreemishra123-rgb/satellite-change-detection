@@ -7,6 +7,8 @@ together. All error paths return JSON with a 4xx status, never a 500 or a stack 
 """
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,8 @@ from .sites import (
 
 app = FastAPI(title="Satellite Change Detection Assistant", version="1.0.0")
 STORE = ResultStore()
+_OUTPUTS_DIR = Path(__file__).resolve().parent.parent / "outputs"
+_SAFE_ARTIFACT_PART = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 
 # Register committed manifest sites at import time so site_id resolution works regardless
 # of how the app is launched (uvicorn, docker, or an in-process test client).
@@ -96,6 +100,55 @@ def _resolve_request_geometry(
     resolved = build_zones(geom, radius, zone_features)
     notes = [note] if note else []
     return resolved, radius, resolved_site_id, manifest_reaches, notes
+
+
+def _normalise_question(question: str) -> str:
+    """Compare generated-development artifact questions without changing user text."""
+    return " ".join(question.casefold().split())
+
+
+def _artifact_preview(site_id: str, question: str) -> dict[str, Any] | None:
+    """Find a generated local preview for the matching development result.
+
+    This is intentionally a display-only fallback. It never supplies an answer or a
+    measurement to the analysis pipeline; unseen locations continue through live
+    retrieval and retain the normal insufficient-evidence behaviour when data is
+    unavailable.
+    """
+    if not _SAFE_ARTIFACT_PART.fullmatch(site_id):
+        return None
+    site_dir = _OUTPUTS_DIR / site_id
+    if not site_dir.is_dir():
+        return None
+
+    expected_question = _normalise_question(question)
+    for candidate in site_dir.iterdir():
+        if not candidate.is_dir() or not _SAFE_ARTIFACT_PART.fullmatch(candidate.name):
+            continue
+        answer_path = candidate / "answer.json"
+        status_path = candidate / "artifact-status.json"
+        before_path = candidate / "before_chip.png"
+        after_path = candidate / "after_chip.png"
+        if not (answer_path.is_file() and status_path.is_file() and before_path.is_file() and after_path.is_file()):
+            continue
+        try:
+            answer = json.loads(answer_path.read_text(encoding="utf-8"))
+            status = json.loads(status_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if _normalise_question(str(answer.get("question", ""))) != expected_question:
+            continue
+        if status.get("status") != "generated_from_retrieved_evidence":
+            continue
+        prefix = f"/artifacts/{site_id}/{candidate.name}"
+        return {
+            "available": True,
+            "question_id": candidate.name,
+            "before_url": f"{prefix}/before_chip.png",
+            "after_url": f"{prefix}/after_chip.png",
+            "source": "generated_development_artifact",
+        }
+    return None
 
 
 # --------------------------------------------------------------------------------------
@@ -216,9 +269,28 @@ def site_evidence(site_id: str) -> JSONResponse:
     return JSONResponse(status_code=200, content={"site_id": site_id, "evidence": evidence})
 
 
+@app.get("/sites/{site_id}/artifact-preview")
+def site_artifact_preview(site_id: str, question: str) -> JSONResponse:
+    """Return local PNG preview URLs when a matching generated artifact exists."""
+    if not STORE.has_site(site_id):
+        return JSONResponse(status_code=404, content={"error": "unknown_site", "site_id": site_id})
+    preview = _artifact_preview(site_id, question)
+    if preview is None:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "available": False,
+                "reason": "No generated local preview matches this site and question.",
+            },
+        )
+    return JSONResponse(status_code=200, content=preview)
+
+
 # --------------------------------------------------------------------------------------
 # Static web viewer (served by the same stack; mounted last so API routes win)
 # --------------------------------------------------------------------------------------
 _VIEWER_DIR = Path(__file__).resolve().parent.parent / "viewer"
+if _OUTPUTS_DIR.is_dir():
+    app.mount("/artifacts", StaticFiles(directory=str(_OUTPUTS_DIR)), name="artifacts")
 if _VIEWER_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(_VIEWER_DIR), html=True), name="viewer")

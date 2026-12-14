@@ -45,6 +45,11 @@ function getEvidence(siteId) {
   return fetch("/sites/" + validSiteId(siteId) + "/evidence").then(readJsonResponse);
 }
 
+function getArtifactPreview(siteId, question) {
+  var path = "/sites/" + validSiteId(siteId) + "/artifact-preview?question=" + encodeURIComponent(question);
+  return fetch(path).then(readJsonResponse);
+}
+
 function errorText(body, status) {
   return body.detail || body.error || ("HTTP " + status);
 }
@@ -65,6 +70,37 @@ function appendCell(row, value) {
   var cell = document.createElement("td");
   cell.textContent = value == null ? "—" : String(value);
   row.appendChild(cell);
+}
+
+function clearArtifactPreview(message) {
+  ["chip-before", "chip-after"].forEach(function (id) {
+    $(id).replaceChildren(document.createTextNode(message));
+  });
+}
+
+function addArtifactImage(targetId, url, label) {
+  var target = $(targetId);
+  target.replaceChildren();
+  var image = document.createElement("img");
+  image.src = url;
+  image.alt = label + " generated satellite preview";
+  image.loading = "lazy";
+  image.addEventListener("error", function () {
+    target.replaceChildren(document.createTextNode("Local preview could not be loaded."));
+  });
+  target.appendChild(image);
+}
+
+function loadArtifactPreview(siteId, question) {
+  if (!siteId || !question) { clearArtifactPreview("No local preview available"); return; }
+  getArtifactPreview(siteId, question).then(function (res) {
+    if (!res.ok || !res.body.available) {
+      clearArtifactPreview("No local preview available");
+      return;
+    }
+    addArtifactImage("chip-before", res.body.before_url, "Before");
+    addArtifactImage("chip-after", res.body.after_url, "After");
+  }).catch(function () { clearArtifactPreview("No local preview available"); });
 }
 
 /* ---- SVG geometry rendering (no map library) --------------------------------------- */
@@ -138,6 +174,7 @@ $("site-form").addEventListener("submit", function (e) {
       result.appendChild(name);
       appendText(result, " created · radius " + res.body.radius_m + " m");
       drawGeometry([res.body.geometry, res.body.comparison_ring]);
+      loadArtifactPreview(currentSiteId, $("ask-question").value.trim());
     })
     .catch(function (err) { showError($("site-result"), "request failed: " + err.message); });
 });
@@ -206,8 +243,15 @@ $("ask-form").addEventListener("submit", function (e) {
       currentSiteId = answer.site_id || currentSiteId;
       renderAnswer(answer);
       if (answer.geometry) drawGeometry([answer.geometry]);
+      loadArtifactPreview(currentSiteId, answer.question || q);
     })
     .catch(function (err) { showError($("ask-answer"), "request failed: " + err.message); });
+});
+
+/* Allow a development artifact preview to update without submitting a new analysis. */
+$("ask-question").addEventListener("change", function () {
+  var siteId = $("site-id").value.trim() || currentSiteId;
+  loadArtifactPreview(siteId, this.value.trim());
 });
 
 /* ---- Indicators (CONSTR_13) -------------------------------------------------------- */
